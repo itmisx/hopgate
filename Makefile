@@ -1,4 +1,4 @@
-.PHONY: frontend build image test proto dev
+.PHONY: frontend build dist image test proto dev
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
@@ -9,6 +9,10 @@ internal/web/dist/index.html: $(shell find frontend/src frontend/public -type f)
 
 build: frontend
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o bin/hopgate ./cmd/hopgate
+
+# The archives of a release.
+dist: frontend
+	./scripts/dist.sh $(VERSION)
 
 image:
 	docker build --build-arg VERSION=$(VERSION) -t hopgate:$(VERSION) .

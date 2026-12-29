@@ -20,6 +20,7 @@ make dev
 ```sh
 make build    # 生成 bin/hopgate
 make test     # 运行 Go 检查和测试
+make dist     # 生成各平台的程序包，保存在 dist 目录
 make image    # 构建本机架构的镜像
 make proto    # 重新生成 gRPC 代码
 ```
@@ -59,6 +60,6 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-GitHub Actions 会运行测试，然后发布镜像和 Helm Chart，版本号与标签一致。`v1.2.3-rc1` 等预发布版本不更新 `latest`。在 Actions 页面手动运行 `release` 时只构建，不发布。
+GitHub Actions 会运行测试，然后依次发布镜像、Helm Chart 和 GitHub Release，版本号与标签一致。Release 包含各平台的程序包、校验值和自动生成的更新说明。`v1.2.3-rc1` 等版本标记为预发布，不更新 `latest`。在 Actions 页面手动运行 `release` 时只构建，不发布。
 
 产品需求见 [requirements.md](requirements.md)。

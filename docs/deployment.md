@@ -196,13 +196,16 @@ helm upgrade --install hopgate oci://ghcr.io/itmisx/charts/hopgate -n hopgate --
 
 ## 二进制文件
 
-需要 Go 1.26 和 Node.js 20.19 或更高版本：
+从 [Releases](https://github.com/itmisx/hopgate/releases) 下载对应系统的压缩包，支持 Linux 和 macOS 的 amd64 与 arm64 架构，可用 `checksums.txt` 校验完整性：
 
 ```sh
-make build                       # 生成 bin/hopgate
+tar -xzf hopgate_1.2.3_linux_amd64.tar.gz
+cd hopgate_1.2.3_linux_amd64
 cp config.example.yaml config.yaml
-bin/hopgate -c config.yaml       # 打开 http://localhost:8080
+./hopgate -c config.yaml         # 打开 http://localhost:8080
 ```
+
+也可以从源码构建，执行 `make build` 生成 `bin/hopgate`，环境要求见[开发文档](development.md#环境要求)。
 
 请使用普通用户运行：“本机终端”的权限等同于运行本程序的用户。
 
