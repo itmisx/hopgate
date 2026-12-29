@@ -121,11 +121,7 @@ func (t *Terminal) Input(p []byte, send func([]byte) error, blocked func(Blocked
 			}
 			if b := t.check(); b != nil {
 				t.line, t.pending = line{}, ""
-				t.mu.Unlock()
-				blocked(*b)
-				err := send([]byte{3})
-				t.mu.Lock()
-				return err
+				return t.cancel(*b, send, blocked)
 			}
 			t.line = line{}
 			i++
@@ -152,6 +148,31 @@ func (t *Terminal) Input(p []byte, send func([]byte) error, blocked func(Blocked
 		}
 	}
 	return flush()
+}
+
+// cancel gives up the line on the screen. Once in a while, bash shows ^C but
+// keeps the line, and would run the rest of it with the next Enter. The keys
+// that follow have to wait until it is gone.
+func (t *Terminal) cancel(b Blocked, send func([]byte) error, blocked func(Blocked)) error {
+	before, after := t.scr.line(t.scr.row)
+	old := strings.TrimSpace(before + after)
+	t.mu.Unlock()
+	blocked(b)
+	err := send([]byte{3})
+	t.mu.Lock()
+	if err != nil || b.Command == "" || t.scr.alt || old == "" {
+		return err
+	}
+	if t.await(echoTime, func() (bool, time.Duration) {
+		before, after := t.scr.line(t.scr.row)
+		now := before + after // empty until there is a prompt, if blocked has shown something
+		return strings.TrimSpace(now) != "" && !strings.HasPrefix(now, old) && !strings.Contains(now, "^C"), 0
+	}) {
+		return nil
+	}
+	t.mu.Unlock()
+	defer t.mu.Lock()
+	return send([]byte{3})
 }
 
 func (t *Terminal) key(c byte) {

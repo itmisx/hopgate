@@ -182,6 +182,35 @@ func (s *shellTest) stops(command, keep string, keys ...string) {
 	}
 }
 
+// A shell that misses the first Ctrl+C must not keep the command.
+func TestCancelAgain(t *testing.T) {
+	for _, misses := range []int{0, 1} {
+		g, cancels := NewTerminal(80, 24, access.Delete), 0
+		g.Output([]byte(testPrompt))
+		begin := time.Now()
+		if err := g.Input([]byte(" rm keep\r"), func(b []byte) error {
+			if string(b) != "\x03" {
+				g.Output(b) // the echo
+				return nil
+			}
+			if cancels++; cancels > misses {
+				g.Output([]byte("^C\r\n" + testPrompt))
+			} else {
+				g.Output([]byte("^C"))
+			}
+			return nil
+		}, func(Blocked) { g.Output([]byte("\r\nblocked\r\n")) }); err != nil {
+			t.Fatal(err)
+		}
+		if cancels != misses+1 {
+			t.Errorf("%d missed, %d sent", misses, cancels)
+		}
+		if misses == 0 && time.Since(begin) > echoTime/2 {
+			t.Error("waits for nothing")
+		}
+	}
+}
+
 func letters(s string) []string { return strings.Split(s, "") }
 
 func TestShells(t *testing.T) {

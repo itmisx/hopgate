@@ -232,6 +232,11 @@ func TestPermissions(t *testing.T) {
 		}
 	}
 	keys := func(s string) { term.Write(ctx, websocket.MessageBinary, []byte(s)) }
+	prompt := "$ "
+	if os.Getuid() == 0 {
+		prompt = "# "
+	}
+	shows(prompt) // typed any earlier, it would be shown before the prompt
 	keys("PS1='ready> '; cd '" + dir + "'\r")
 	shows("\nready> ")
 	keys("touch made; echo mark-$((1+1))\r")

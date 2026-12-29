@@ -28,8 +28,16 @@ func (e *env) become(user, account string, roles ...string) {
 	a := e.handler.Load().auth
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for _, s := range a.sessions {
-		s.user, s.account, s.roles, s.admin = user, account, roles, false
+	for key, s := range a.sessions {
+		// Requests that are still running go on with the former one.
+		now := &session{user: user, account: account, roles: roles, method: s.method, token: s.token, permissions: s.permissions, askChange: s.askChange, credential: s.credential, expires: s.expires, end: s.end}
+		a.start(key, now)
+		for id, g := range a.grants {
+			if g.sess == s {
+				g.sess = now
+				a.grants[id] = g
+			}
+		}
 	}
 }
 
