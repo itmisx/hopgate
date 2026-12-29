@@ -1,0 +1,10 @@
+apiVersion: v2
+name: hopgate
+description: Self-hosted intranet access gateway for web, SSH, databases and Kubernetes
+type: application
+# Both are set from the tag when a release is published.
+version: 0.0.0
+appVersion: latest
+home: https://github.com/itmisx/hopgate
+annotations:
+  artifacthub.io/license: Apache-2.0

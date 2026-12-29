@@ -1,0 +1,71 @@
+# 集群名称，在互联的集群中必须唯一
+name: office
+
+# 用户在浏览器中访问控制台的地址。默认值用于 kubectl port-forward
+publicUrl: http://localhost:8080
+
+# 1 为单副本。2 为主备：同一时间只有一个工作，故障时由另一个自动接管，
+# 须使用支持多节点同时挂载的存储，见 persistence.accessMode，并设置 database
+replicas: 1
+
+# 默认使用数据卷中的内置数据库（SQLite）。也可使用 MySQL 或 PostgreSQL，须预先创建空的数据库：
+#   postgres://hopgate:password@postgres.default.svc:5432/hopgate
+#   mysql://hopgate:password@mysql.default.svc:3306/hopgate
+database: ""
+
+# 其他配置项，格式与配置文件相同，优先于由本文件生成的内容。例如（录像的两项为程序默认值）：
+#   config:
+#     http:
+#       recording_days: 90
+#       recording_gb: 10
+#     services:
+#       - {name: wiki, type: web, target: "http://wiki.default.svc"}
+config: {}
+
+# 通过 Ingress 提供控制台，域名取自 publicUrl
+ingress:
+  enabled: false
+  className: "" # 不填时使用默认的 Ingress 控制器
+  tlsSecretName: "" # 控制台的证书，TLS 类型的 Secret
+  # Ingress 控制器所在的 Pod 网段，用于识别用户的真实地址
+  trustedProxies: []
+  # 多数控制器默认限制上传的大小或时长，须按所用的控制器放宽，见 docs/deployment.md 的“Ingress 控制器”
+  annotations: {}
+
+# 接受其他集群连入，使用自动生成的自签证书加密
+link:
+  enabled: false
+  type: LoadBalancer
+  port: 7000
+  annotations: {}
+
+# 允许在控制台管理所在的 K8s 集群（添加不填 kubeconfig 的 K8s 服务）
+clusterAccess:
+  enabled: false
+  # view 为只读，不含 Secret 和节点等集群级资源；需要修改时用 edit（可读取 Secret），
+  # 完全控制时用 cluster-admin
+  clusterRole: view
+
+# 保存会话录像、操作日志和内置数据库。使用 MySQL 或 PostgreSQL 时，其中还有解密数据的密钥
+persistence:
+  size: 20Gi # 须大于录像的总容量上限 recording_gb（默认 10 GB），并为操作日志留出空间
+  # 单副本使用 ReadWriteOnce，主备（replicas: 2）使用 ReadWriteMany，后者须由存储类支持，
+  # 如 CephFS、NFS。创建后不能修改
+  accessMode: ReadWriteOnce
+  storageClass: "" # 不填时使用默认的存储类
+  existingClaim: "" # 使用已有的 PVC，此时忽略以上各项
+
+image:
+  repository: ghcr.io/itmisx/hopgate
+  tag: "" # 不填时与 Chart 的版本一致；直接使用源码中的 Chart 时为 latest
+  pullPolicy: "" # 不填时由 K8s 决定
+imagePullSecrets: []
+
+timezone: Asia/Shanghai
+
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 512Mi}
+nodeSelector: {}
+tolerations: []
+affinity: {} # 主备时默认尽量分布在不同节点

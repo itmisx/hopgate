@@ -1,0 +1,12 @@
+# Only the sources are needed; .dev and data may hold credentials.
+*
+!go.mod
+!go.sum
+!LICENSE
+!cmd
+!internal
+!frontend
+!deploy/docker/config.yaml
+internal/web/dist
+frontend/node_modules
+**/.DS_Store

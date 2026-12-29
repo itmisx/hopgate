@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package hopgate.v1;
+
+option go_package = "github.com/itmisx/hopgate/internal/tunnelpb";
+
+// Tunnel links two clusters in one direction: users of the accepting cluster
+// can use the services of the dialing one, but not the other way round.
+//
+// Except for Join, calls carry "hopgate-cluster" and
+// "authorization: Bearer <credential>" metadata.
+//
+// Clusters of different versions work together. What is new must not get lost
+// silently, least of all a restriction:
+//   - OpenConn, ManageRequest and the JSON of services are refused if they have
+//     fields that the receiver doesn't know. New ones are only set when used.
+//   - A service that the accepting cluster must handle in a new way names that
+//     in Service.requires.
+//   - Whoever sends a new kind of ControlMessage first looks for it in
+//     Register.features, because others ignore it.
+service Tunnel {
+  // Join trades a join token, created in the accepting cluster, for the
+  // credential of all later calls.
+  rpc Join(JoinRequest) returns (JoinResponse);
+
+  // Control lives as long as the link. Each side first sends Register. The
+  // dialing cluster sends it again whenever its services change.
+  rpc Control(stream ControlMessage) returns (stream ControlMessage);
+
+  // Data carries the bytes of exactly one proxied connection. The dialing
+  // cluster starts it to answer the OpenConn named by "hopgate-conn-id" metadata.
+  rpc Data(stream Chunk) returns (stream Chunk);
+}
+
+enum ServiceType {
+  SERVICE_TYPE_UNSPECIFIED = 0;
+  SERVICE_TYPE_WEB = 1;
+  // A raw SSH port; whoever opens it runs the SSH handshake.
+  SERVICE_TYPE_SSH = 2;
+  // A ready-to-use terminal speaking the framing of internal/terminal: a local
+  // shell, or SSH with credentials kept by the owning cluster.
+  SERVICE_TYPE_TERMINAL = 3;
+  // Databases the owning cluster has logged in to. Speaks the messages of
+  // internal/database.
+  SERVICE_TYPE_MYSQL = 4;
+  SERVICE_TYPE_POSTGRES = 5;
+  // Plain HTTP requests to a Kubernetes API server, which the owning cluster
+  // adds its login to.
+  SERVICE_TYPE_K8S = 6;
+}
+
+message Service {
+  string name = 1;
+  ServiceType type = 2;
+  // For display and redirect rewriting only; the other cluster never dials it.
+  string target = 3;
+  // Optional Host header the upstream web service expects.
+  string host_header = 4;
+  // Who may use it, by the roles of the accepting cluster's single sign-on.
+  // Empty means everyone. It is up to the accepting cluster to enforce this, as
+  // only that one knows its users.
+  repeated string allowed_roles = 5;
+  // Only if the accepting cluster may manage the service: the form to edit it,
+  // as JSON and without secrets, and whether a host key may be forgotten.
+  bytes settings = 6;
+  bool host_key = 7;
+  // Features, see Register, without which the accepting cluster must not let
+  // anybody use the service.
+  repeated string requires = 8;
+}
+
+message JoinRequest {
+  string cluster = 1; // name of the joining cluster
+  string token = 2;
+}
+
+message JoinResponse {
+  string cluster = 1; // name of the accepting cluster
+  string credential = 2;
+}
+
+message ControlMessage {
+  oneof msg {
+    Register register = 1;
+    OpenConn open_conn = 2;     // accepting cluster -> dialing cluster
+    OpenFailed open_failed = 3; // dialing cluster -> accepting cluster
+    ManageRequest manage_request = 4; // accepting cluster -> dialing cluster
+    ManageReply manage_reply = 5;     // dialing cluster -> accepting cluster
+  }
+}
+
+message Register {
+  string cluster = 1;
+  repeated Service services = 2; // of the dialing cluster only
+  // The dialing cluster lets the accepting one manage its services.
+  bool manageable = 3;
+  string version = 4; // of the program, for display
+  // What the sender supports beyond the basics:
+  //   restrict: it obeys no_write and no_delete of OpenConn.
+  repeated string features = 5;
+}
+
+// Actor is the user on whose behalf the accepting cluster asks, for the logs of
+// the dialing one.
+message Actor {
+  string user = 1;
+  string address = 2;
+}
+
+// ErrorCode tells errors apart that the other cluster acts on or puts in its own
+// words. All others only have a text.
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  ERROR_CODE_NOT_FOUND = 1;
+  ERROR_CODE_EXISTS = 2;
+  // Set up in the config file, so it can only be changed there.
+  ERROR_CODE_STATIC = 3;
+  ERROR_CODE_NOT_ALLOWED = 4;
+  // The request is from a newer version.
+  ERROR_CODE_UNSUPPORTED = 5;
+}
+
+enum ManageAction {
+  MANAGE_ACTION_UNSPECIFIED = 0;
+  MANAGE_ACTION_ADD = 1;
+  MANAGE_ACTION_EDIT = 2;
+  MANAGE_ACTION_REMOVE = 3;
+  // Try a service that is new, or an existing one with other settings.
+  MANAGE_ACTION_TEST = 4;
+  MANAGE_ACTION_TEST_EDIT = 5;
+  MANAGE_ACTION_RESET_HOST_KEY = 6;
+}
+
+// ManageRequest changes a service of the dialing cluster, which refuses unless
+// its administrator allowed that.
+message ManageRequest {
+  string id = 1;
+  ManageAction action = 2;
+  string service = 3;
+  bytes form = 4; // JSON, like Service.settings but with secrets
+  Actor actor = 5;
+}
+
+message ManageReply {
+  string id = 1;
+  string error = 2; // for the user; the other fields are only set without it
+  string message = 3;
+  // For the audit log.
+  string type = 4;
+  string detail = 5;
+  ErrorCode code = 6; // of error
+}
+
+message OpenConn {
+  string conn_id = 1;
+  // Only a name: the owner resolves it against its own config, so a peer
+  // cannot make it dial arbitrary addresses.
+  string service = 2;
+  // Speak SFTP instead of opening the terminal. Only for SERVICE_TYPE_TERMINAL.
+  bool files = 3;
+  // What the user must not do. Only for databases, where the owning cluster is
+  // the one that sees single statements.
+  bool no_write = 4;
+  bool no_delete = 5;
+  Actor actor = 6;
+}
+
+message OpenFailed {
+  string conn_id = 1;
+  string error = 2;
+  ErrorCode code = 3;
+}
+
+message Chunk {
+  bytes data = 1;
+}

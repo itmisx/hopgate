@@ -1,0 +1,33 @@
+name: hopgate
+services:
+  hopgate:
+    image: ghcr.io/itmisx/hopgate:${VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      # 控制台，默认仅本机可访问。供其他机器访问时，删除 "127.0.0.1:" 并修改 config.yaml 中的
+      # public_url；启用 HTTPS 后可改为 "443:8080"
+      - "127.0.0.1:8080:8080"
+      - "7000:7000" # 供其他集群连入，不需要时可删除
+    volumes:
+      - .:/etc/hopgate:ro # 本目录中的 config.yaml 和证书
+      - data:/var/lib/hopgate
+    environment:
+      TZ: Asia/Shanghai
+    # 需要访问宿主机上的服务时，目标地址填 host.docker.internal
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: # 限制程序日志占用的空间
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+    healthcheck:
+      test: # 控制台可能是 HTTPS 或 HTTP
+        - CMD-SHELL
+        - wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8080/@tunnel/healthz ||
+          wget -q -O /dev/null http://127.0.0.1:8080/@tunnel/healthz
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+
+volumes:
+  data:

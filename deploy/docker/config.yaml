@@ -1,0 +1,14 @@
+name: my-cluster # 集群名称，在互联的集群中必须唯一
+
+http:
+  address: ":8080"
+  public_url: http://localhost:8080 # 在浏览器中访问控制台的地址，从其他机器访问时须修改
+  # 控制台启用 HTTPS，对公网开放时务必启用：
+  # tls_cert: /etc/hopgate/certs/tls.crt
+  # tls_key: /etc/hopgate/certs/tls.key
+
+# 接受其他集群连入，不需要时可删除
+listen:
+  address: ":7000"
+
+data_dir: /var/lib/hopgate

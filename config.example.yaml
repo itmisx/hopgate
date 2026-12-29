@@ -1,0 +1,122 @@
+# hopgate 配置示例。复制为 config.yaml 即可启动，其余配置按需启用：
+# “#”后有一个空格的是说明，其余的是配置项，去掉行首的“#”即可启用
+#
+# 集群、服务、用户和单点登录一般在控制台中管理，不需要写在这里。
+# 写在这里的以这里为准，在控制台中只读，修改后须重启。
+
+# 集群名称，在互联的集群中必须唯一
+name: my-cluster
+
+# 数据目录，保存录像、操作日志，以及内置数据库（账号、凭据和在控制台中添加的内容）
+data_dir: data
+
+# 默认使用数据目录中的内置数据库（SQLite），通常无需修改。也可使用 MySQL 或
+# PostgreSQL，主备部署时必须使用。须预先创建空的数据库，每个集群使用各自的数据库，
+# 密码中的特殊字符须按 URL 编码。更改后首次启动时，内置数据库中的数据会自动迁移。
+# MySQL 的格式为 mysql://hopgate:password@db.internal:3306/hopgate
+#database: postgres://hopgate:password@db.internal:5432/hopgate
+
+# ---------------------------------------------------------------- 控制台
+# 不需要控制台时可删除整段，用下面的 connect 和 services 声明
+http:
+  address: ":8080"
+  # 用户在浏览器中访问控制台的地址，从其他机器访问时须修改
+  public_url: http://localhost:8080
+
+  # HTTPS 证书，对公网开放时务必启用。前面有反向代理处理 HTTPS 时不需要
+  #tls_cert: /etc/hopgate/certs/tls.crt
+  #tls_key: /etc/hopgate/certs/tls.key
+
+  # 前面有 nginx 等反向代理时，填写它的地址或网段，用于识别用户的真实地址
+  #trusted_proxies: ["127.0.0.1"]
+
+  # 每个 Web 服务使用独立子域名 <服务>--<集群>.<控制台域名>，需要泛域名解析和证书。
+  # 默认共用控制台的地址，也可同时打开多个服务
+  #subdomains: true
+
+  # 录像和操作日志的保留天数，-1 表示永久
+  #recording_days: 90
+  # 录像的总容量上限（GB），超出时从最早的开始删除，-1 表示不限制
+  #recording_gb: 10
+
+  # 单点登录（标准 OIDC）。在身份提供商中登记：
+  # - 回调地址 <public_url>/@tunnel/api/oidc/callback
+  # - 门户登录地址 <public_url>/@tunnel/api/oidc/login（可选，用户从身份提供商的应用门户点击进入时使用）
+  #oidc:
+  #  issuer: https://sso.example.com
+  #  client_id: hopgate
+  #  client_secret: CHANGE_ME
+  #  label: 使用公司账号登录 # 登录按钮的文字
+  #  scopes: [profile, email, roles] # 部分身份提供商须请求 roles 才会返回角色
+  #  # 角色映射：拥有这些身份提供商角色的用户可以登录，并获得对应的本集群角色
+  #  role_mapping:
+  #    ops: admin
+  #    developer: editor
+  #    staff: viewer
+  #  # 未匹配的用户默认不能登录，设为 true 时以 viewer 角色登录
+  #  allow_all: false
+  # 只允许单点登录，须同时配置 oidc
+  #disable_password_login: true
+
+# ---------------------------------------------------------------- 接受其他集群连入
+# 启用后，可在控制台的“集群”页面生成加入令牌。始终使用 TLS 加密，证书自动生成
+#listen:
+#  address: ":7000"
+
+# 固定允许连入的集群，用加入令牌时不需要。每个集群使用单独的 token，用 openssl rand -hex 32 生成
+#peers:
+#  - name: office
+#    token: CHANGE_ME
+
+# ---------------------------------------------------------------- 连接其他集群
+# 连接后，对方的用户可以访问本集群的服务，反之则不可。有控制台时，也可以在“集群”页面加入
+#connect:
+#  - name: cloud # 必须与对方配置中的 name 一致
+#    address: tunnel.example.com:7000
+#    # 在对方的 peers 中声明本集群后，在对方执行 hopgate -c config.yaml token <本集群名称> 获取
+#    token: CHANGE_ME
+#    # 允许对方的管理员添加、修改和删除本集群的服务，本机终端除外。适用于只能通过对方访问本集群的场景
+#    allow_manage: true
+
+# ---------------------------------------------------------------- 本集群提供的服务
+# 任何服务都可以加 allowed_roles，只有拥有这些角色的用户能使用。默认所有人，本机终端默认仅管理员
+#services:
+#  # 内网网页
+#  - name: wiki
+#    type: web
+#    target: http://192.168.1.10:8080
+#    allowed_roles: [dev]
+#  - name: nas
+#    type: web
+#    target: https://192.168.1.20:5001
+#    insecure_skip_verify: true # 目标使用自签证书时
+#    host_header: nas.internal # 目标只接受特定域名时
+
+#  # 本机终端：不需要账号，权限等同于运行本程序的用户，请勿用 root 运行。
+#  # 能使用它的用户可以读取本集群保存的全部凭据，相当于管理员
+#  - name: local
+#    type: shell
+
+#  # SSH：填写账号时由本集群登录，点开即用，账号只保存在本集群
+#  - name: db1
+#    type: ssh
+#    target: 192.168.1.30:22
+#    username: deploy
+#    private_key_file: /etc/hopgate/id_ed25519 # 或 password
+#  # 不填账号时，由用户每次在网页上输入
+#  - name: db2
+#    type: ssh
+#    target: 192.168.1.31:22
+
+#  # 数据库：在网页上执行 SQL，权限等同于填写的账号。PostgreSQL 为 type: postgres
+#  - name: orders
+#    type: mysql
+#    target: 192.168.1.40:3306
+#    username: readonly
+#    password: CHANGE_ME
+#    database: shop # 默认打开的数据库，可不填
+
+#  # K8s：不填 kubeconfig_file 时，使用本程序所在 Pod 的 ServiceAccount
+#  - name: k8s
+#    type: k8s
+#    kubeconfig_file: /etc/hopgate/kubeconfig

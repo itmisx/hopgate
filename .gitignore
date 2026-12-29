@@ -1,0 +1,12 @@
+/bin/
+/frontend/node_modules/
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+/.dev/
+/data/
+/certs/
+/config.yaml
+/server.yaml
+/agent.yaml
+.DS_Store
+/deploy/docker/certs/

@@ -1,0 +1,14 @@
+控制台：{{ .Values.publicUrl }}
+{{- if not .Values.ingress.enabled }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }} 8080:80
+{{- end }}
+{{- if .Values.link.enabled }}
+
+集群接入地址（端口 {{ .Values.link.port }}）：
+  kubectl -n {{ .Release.Namespace }} get svc {{ .Release.Name }}-link
+{{- end }}
+
+初始账号为 admin，密码在首次启动时随机生成，请登录后立即修改：
+  kubectl -n {{ .Release.Namespace }} logs -l app.kubernetes.io/name=hopgate,app.kubernetes.io/instance={{ .Release.Name }} --tail=-1 | grep password=
+如日志中没有，可生成新密码：
+  kubectl -n {{ .Release.Namespace }} exec {{ .Release.Name }}-0 -- hopgate -c /etc/hopgate/config.yaml reset-password
