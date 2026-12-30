@@ -188,7 +188,7 @@ func (s *Server) Run(ctx context.Context) error {
 
 // consolePath is where the console lives. Everything else on the same address
 // belongs to the web services, see serveShared.
-const consolePath = "/@tunnel/"
+const consolePath = "/@hopgate/"
 
 // HealthPath answers as long as the program works.
 const HealthPath = consolePath + "healthz"

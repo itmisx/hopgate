@@ -47,9 +47,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
           readinessProbe:
-            httpGet: {path: /@tunnel/healthz, port: http}
+            httpGet: {path: /@hopgate/healthz, port: http}
           livenessProbe:
-            httpGet: {path: /@tunnel/healthz, port: http}
+            httpGet: {path: /@hopgate/healthz, port: http}
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

@@ -83,7 +83,7 @@ func TestAccount(t *testing.T) {
 			t.Errorf("%s with the initial password: %d", p, resp.StatusCode)
 		}
 	}
-	if resp, _ := e.get(e.con + "/open/office/app"); resp.Request.URL.Path != "/@tunnel/" {
+	if resp, _ := e.get(e.con + "/open/office/app"); resp.Request.URL.Path != "/@hopgate/" {
 		t.Errorf("opened a service with the initial password: %s", resp.Request.URL)
 	}
 	expect(400, "/api/account/password", `{"password":"wrong","newPassword":"long-enough-1"}`)
@@ -251,7 +251,7 @@ func TestOIDC(t *testing.T) {
 	if code, _ := e.post("/api/login", `{"username":"admin","password":"admin"}`); code != 403 {
 		t.Errorf("password login: %d", code)
 	}
-	start := e.con + "/api/oidc/login?next=" + url.QueryEscape("/@tunnel/x?x=1")
+	start := e.con + "/api/oidc/login?next=" + url.QueryEscape("/@hopgate/x?x=1")
 	if resp, _ := e.get(start); loginError(resp) != "login_required" {
 		t.Errorf("signed out at provider: ended at %s", resp.Request.URL)
 	}

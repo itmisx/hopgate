@@ -21,7 +21,8 @@ import (
 // Pages know nothing of the parameter. What they load, or link to, is told by
 // the Referer header, and gets redirected to an address with the parameter, so
 // that it can in turn be told what that loads. For the rest there is page.js.
-// Only when all fails, it is the service opened last.
+// Only when all fails, it is the service opened last, except that the bare
+// address leads to the console.
 //
 // This separates services, but does not protect them from each other.
 
@@ -131,7 +132,7 @@ func (s *Server) serveShared(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if sh.label == "" {
+	if sh.label == "" && !isTypedRoot(r) {
 		sh.label = s.cookie(r, targetCookie)
 	}
 	cluster, name, ok := parseLabel(sh.label)
@@ -175,6 +176,16 @@ func (s *Server) serveShared(w http.ResponseWriter, r *http.Request) {
 		r.Header.Del("Accept-Encoding") // we have to read it
 	}
 	s.proxy(w, r, sess, cluster, name, &sh)
+}
+
+// isTypedRoot tells whether the user entered just the address of the console,
+// or has it as a bookmark, rather than follow a link of some page.
+func isTypedRoot(r *http.Request) bool {
+	if r.URL.Path != "/" || r.URL.RawQuery != "" || !isNavigation(r) || r.Header.Get("Referer") != "" {
+		return false
+	}
+	site := r.Header.Get("Sec-Fetch-Site") // missing on plain HTTP
+	return site == "" || site == "none"
 }
 
 // loadsMore tells whether the answer may name further addresses, which will

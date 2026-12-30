@@ -15,7 +15,7 @@
   const mark = (url, kind = '') => {
     try {
       const u = new URL(url, doc ? doc.baseURI : isBlob ? origin : root.location.href);
-      if (u.host !== host || !/^(https?|wss?):$/.test(u.protocol) || u.pathname.startsWith('/@tunnel/') || u.searchParams.has(key)) return url;
+      if (u.host !== host || !/^(https?|wss?):$/.test(u.protocol) || u.pathname.startsWith('/@hopgate/') || u.searchParams.has(key)) return url;
       const base = u.href.slice(0, u.href.length - u.hash.length);
       return base + (u.search ? '&' : base.endsWith('?') ? '' : '?') + key + '=' + label + kind + u.hash;
     } catch {

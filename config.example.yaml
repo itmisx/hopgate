@@ -40,8 +40,8 @@ http:
   #recording_gb: 10
 
   # 单点登录（标准 OIDC）。在身份提供商中登记：
-  # - 回调地址 <public_url>/@tunnel/api/oidc/callback
-  # - 门户登录地址 <public_url>/@tunnel/api/oidc/login（可选，用户从身份提供商的应用门户点击进入时使用）
+  # - 回调地址 <public_url>/@hopgate/api/oidc/callback
+  # - 门户登录地址 <public_url>/@hopgate/api/oidc/login（可选，用户从身份提供商的应用门户点击进入时使用）
   #oidc:
   #  issuer: https://sso.example.com
   #  client_id: hopgate

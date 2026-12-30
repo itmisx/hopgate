@@ -80,7 +80,7 @@ func newEnv(t *testing.T, subdomains bool) *env {
 	e.uiAddr, e.tunnel = uiLis.Addr().String(), tunLis.Addr().String()
 	_, uiPort, _ := net.SplitHostPort(e.uiAddr)
 	e.base = "http://tunnel.test:" + uiPort
-	e.con = e.base + "/@tunnel"
+	e.con = e.base + "/@hopgate"
 
 	ui := &config.Config{Name: "ui", DataDir: e.dataDir, HTTP: &config.HTTP{
 		Listener: config.Listener{Address: e.uiAddr}, PublicURL: e.base, Subdomains: subdomains,
@@ -325,7 +325,7 @@ func TestAuth(t *testing.T) {
 
 	// A page load ends up at the login form and remembers where to go.
 	resp, _ := e.get(e.svc("app") + "/deep?a=1")
-	if got := resp.Request.URL.Query().Get("next"); got != "/@tunnel/open/office/app?next=%2Fdeep%3Fa%3D1" {
+	if got := resp.Request.URL.Query().Get("next"); got != "/@hopgate/open/office/app?next=%2Fdeep%3Fa%3D1" {
 		t.Errorf("next = %q", got)
 	}
 	e.login()
@@ -920,11 +920,11 @@ func TestSelectionLastsForLogin(t *testing.T) {
 	}
 	e.login()
 	e.get(e.con + "/open/office/app")
-	resp, _ := e.do("GET", e.base+"/", nil, "Sec-Fetch-Mode", "navigate", "Sec-Fetch-Site", "none")
-	at(resp, e.base+"/?_hg=app--office")
+	resp, _ := e.do("GET", e.base+"/page", nil, "Sec-Fetch-Mode", "navigate", "Sec-Fetch-Site", "none")
+	at(resp, e.base+"/page?_hg=app--office")
 
 	u, _ := url.Parse(e.base)
-	for _, path := range []string{"/", "/deep?a=1"} {
+	for _, path := range []string{"/page", "/deep?a=1"} {
 		e.get(e.con + "/open/office/app")
 		e.client.Jar.SetCookies(u, []*http.Cookie{{Name: e.handler.Load().cookieName(sessionCookie), Path: "/", MaxAge: -1}}) // expired
 		resp, _ = e.get(e.base + path)

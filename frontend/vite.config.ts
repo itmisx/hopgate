@@ -2,7 +2,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/@tunnel/',
+  base: '/@hopgate/',
   plugins: [vue()],
   build: {
     outDir: '../internal/web/dist',

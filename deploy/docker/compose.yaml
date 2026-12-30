@@ -23,8 +23,8 @@ services:
     healthcheck:
       test: # 控制台可能是 HTTPS 或 HTTP
         - CMD-SHELL
-        - wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8080/@tunnel/healthz ||
-          wget -q -O /dev/null http://127.0.0.1:8080/@tunnel/healthz
+        - wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8080/@hopgate/healthz ||
+          wget -q -O /dev/null http://127.0.0.1:8080/@hopgate/healthz
       interval: 30s
       timeout: 5s
       start_period: 10s

@@ -227,6 +227,31 @@ func TestSharedServices(t *testing.T) {
 		}
 	}
 
+	// The bare address is that of the console when typed, but not in links.
+	for _, c := range []struct {
+		path string
+		hdr  []string
+		want string
+	}{
+		{"/", []string{"Sec-Fetch-Site", "none"}, "/@hopgate/"},
+		{"/", nil, "/@hopgate/"}, // plain HTTP
+		{"/x", []string{"Sec-Fetch-Site", "none"}, "/x?" + two},
+		{"/?x", []string{"Sec-Fetch-Site", "none"}, "/?x&" + two},
+		{"/?" + one, []string{"Sec-Fetch-Site", "none"}, "/?" + one},
+		{"/", []string{"Sec-Fetch-Site", "same-origin"}, "/?" + two},
+		{"/", []string{"Sec-Fetch-Site", "same-origin", "Referer", e.base + "/p?" + one}, "/?" + one},
+		{"/", []string{"Referer", e.base + "/p?" + one}, "/?" + one},
+	} {
+		hdr := append([]string{"Accept", "text/html"}, c.hdr...)
+		if len(c.hdr) > 0 && c.hdr[0] == "Sec-Fetch-Site" {
+			hdr = append(hdr, "Sec-Fetch-Mode", "navigate", "Sec-Fetch-Dest", "document")
+		}
+		resp, _ := e.do("GET", e.base+c.path, nil, hdr...)
+		if at := strings.TrimPrefix(resp.Request.URL.String(), e.base); at != c.want {
+			t.Errorf("%s %v leads to %s, want %s", c.path, c.hdr, at, c.want)
+		}
+	}
+
 	// Other sites do not count.
 	if _, body := e.do("GET", e.base+"/", nil, "Referer", "http://example.com/?"+one, "Sec-Fetch-Dest", "empty"); !strings.HasPrefix(body, "two ") {
 		t.Errorf("referer of another site: %s", body)
