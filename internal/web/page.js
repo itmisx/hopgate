@@ -63,6 +63,20 @@
   const fetch = root.fetch;
   root.fetch = function (input, ...rest) { return fetch.call(root, markText(input), ...rest); };
   if (openRequest) XMLHttpRequest.prototype.open = function (method, url, ...rest) { return openRequest.call(this, method, mark(url), ...rest); };
+  // A Request gets the parameter above, so what is stored under it has to be
+  // looked up with the parameter as well. It also keeps services apart, as they
+  // share their caches.
+  for (const [type, names] of [[root.Cache, ['add', 'put', 'match', 'matchAll', 'delete', 'keys']], [root.CacheStorage, ['match']]]) {
+    for (const name of type ? names : []) {
+      const original = type.prototype[name];
+      type.prototype[name] = function (...args) {
+        if (args.length) args[0] = markText(args[0]);
+        return original.apply(this, args);
+      };
+    }
+  }
+  const addAll = root.Cache?.prototype.addAll;
+  if (addAll) Cache.prototype.addAll = function (list) { return addAll.call(this, Array.from(list, markText)); };
   if (!doc) return;
 
   for (const name of ['pushState', 'replaceState']) {
