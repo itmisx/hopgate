@@ -153,6 +153,11 @@ func (s *Server) proxy(w http.ResponseWriter, r *http.Request, sess *session, cl
 		ModifyResponse: func(resp *http.Response) error {
 			s.noteWeb(r, sess, clusterName, name, resp.StatusCode)
 			s.fixResponse(resp.Header, clusterName, svc, r.Host)
+			if c := resp.StatusCode; c == http.StatusMovedPermanently || c == http.StatusPermanentRedirect {
+				// Browsers keep these for good, even after the service got
+				// another target.
+				resp.Header.Set("Cache-Control", "no-store")
+			}
 			if sh != nil {
 				return s.fixShared(resp, r, sh)
 			}

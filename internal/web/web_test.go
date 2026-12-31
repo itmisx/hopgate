@@ -204,6 +204,12 @@ func upstream() http.Handler {
 		w.Header().Set("Location", r.URL.Query().Get("to"))
 		w.WriteHeader(map[bool]int{true: 307, false: 302}[r.Method == "POST"])
 	})
+	mux.HandleFunc("/moved/{code}", func(w http.ResponseWriter, r *http.Request) {
+		code, _ := strconv.Atoi(r.PathValue("code"))
+		w.Header().Set("Location", "https://example.com/")
+		w.Header().Set("Cache-Control", "max-age=60")
+		w.WriteHeader(code)
+	})
 	mux.HandleFunc("/set-cookie", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Set-Cookie", "app=1; Path=/; Domain=app.internal; Secure; HttpOnly; SameSite=None")
 		w.Header().Add("Set-Cookie", "hopgate_grant=evil; Path=/")
@@ -411,6 +417,13 @@ func TestProxy(t *testing.T) {
 	resp, _ := e.get(e.svc("app") + "/redirect?to=https://example.com/a")
 	if l := resp.Header.Get("Location"); l != "https://example.com/a" {
 		t.Errorf("external redirect became %s", l)
+	}
+	// Permanent ones must not outlast a change of the target.
+	for code, want := range map[int]string{301: "no-store", 308: "no-store", 302: "max-age=60", 307: "max-age=60"} {
+		resp, _ := e.get(fmt.Sprintf("%s/moved/%d", e.svc("app"), code))
+		if c := resp.Header.Values("Cache-Control"); resp.StatusCode != code || len(c) != 1 || c[0] != want {
+			t.Errorf("%d became %d with Cache-Control %q, want %s", code, resp.StatusCode, c, want)
+		}
 	}
 	e.client.CheckRedirect = nil
 
