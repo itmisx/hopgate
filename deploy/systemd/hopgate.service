@@ -1,0 +1,36 @@
+# 安装步骤见 docs/deployment.md 的“systemd”一节，需要 systemd 235 或更高版本。
+# 需要调整时，请执行 systemctl edit hopgate，不要直接修改本文件，以免升级时被覆盖
+
+[Unit]
+Description=HopGate
+Documentation=https://github.com/itmisx/hopgate
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=hopgate
+Group=hopgate
+ExecStart=/usr/local/bin/hopgate -c /etc/hopgate/config.yaml
+Restart=on-failure
+RestartSec=5
+# 停止时先通知主程序，主程序退出后再结束“本机终端”中遗留的进程
+KillMode=mixed
+TimeoutStopSec=30
+
+# 自动创建数据目录 /var/lib/hopgate，与配置文件中的 data_dir 一致
+StateDirectory=hopgate
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/hopgate
+
+# 直接监听 443 等 1024 以下的端口时启用
+#AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+# 安全加固，不使用“本机终端”时建议启用。启用后，终端中不能使用 sudo，
+# 只能写入数据目录，且不能访问 /home 和 /root
+#NoNewPrivileges=true
+#ProtectSystem=strict
+#ProtectHome=true
+#PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

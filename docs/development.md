@@ -36,7 +36,7 @@ make proto    # 重新生成 gRPC 代码
 | `internal/store` | 数据的保存、迁移、导出和导入 |
 | `internal/guard` | 终端命令的识别和拦截 |
 | `frontend` | 控制台界面，使用 Vue 3 和 TypeScript |
-| `deploy` | Docker Compose 配置和 Helm Chart |
+| `deploy` | Docker Compose 配置、Helm Chart 和 systemd 服务文件 |
 
 ## 界面文案
 

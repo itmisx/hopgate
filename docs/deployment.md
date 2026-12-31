@@ -5,6 +5,7 @@
 - [Docker](#docker)
 - [Kubernetes](#kubernetes)
 - [二进制文件](#二进制文件)
+  - [systemd](#systemd)
 - [启用 HTTPS](#启用-https)
 - [反向代理](#反向代理)
 - [数据与备份](#数据与备份)
@@ -31,15 +32,16 @@
 ```sh
 docker compose logs hopgate | grep password=            # Docker
 kubectl -n hopgate logs hopgate-0 | grep password=      # Kubernetes
+sudo journalctl -u hopgate | grep password=             # systemd
 ```
 
-使用二进制文件时，密码直接显示在程序的输出中。登录后请立即修改密码：日志可能被其他人查看或长期保存。
+直接运行二进制文件时，密码显示在程序的输出中。登录后请立即修改密码：日志可能被其他人查看或长期保存。
 
 日志中找不到时，可随时生成新密码：
 
 ```sh
 docker compose run --rm hopgate reset-password          # Docker
-hopgate -c config.yaml reset-password                   # 二进制文件
+hopgate -c config.yaml reset-password                   # 二进制文件，使用 systemd 时见下文
 kubectl -n hopgate exec hopgate-0 -- hopgate -c /etc/hopgate/config.yaml reset-password
 ```
 
@@ -208,6 +210,73 @@ cp config.example.yaml config.yaml
 也可以从源码构建，执行 `make build` 生成 `bin/hopgate`，环境要求见[开发文档](development.md#环境要求)。
 
 请使用普通用户运行：“本机终端”的权限等同于运行本程序的用户。
+
+### systemd
+
+在 Linux 服务器上长期运行时，建议由 systemd 管理，以便开机自动启动和异常退出后自动重启。需要 systemd 235 或更高版本，服务文件 [hopgate.service](../deploy/systemd/hopgate.service) 已包含在 Linux 压缩包中。
+
+**1. 安装**
+
+在解压后的目录中执行：
+
+```sh
+sudo useradd --system --user-group --home-dir /var/lib/hopgate --no-create-home --shell /usr/sbin/nologin hopgate
+sudo install -m 0755 hopgate /usr/local/bin/hopgate
+sudo install -d -m 0750 -o root -g hopgate /etc/hopgate
+sudo install -m 0640 -o root -g hopgate config.example.yaml /etc/hopgate/config.yaml
+sudo sed -i 's|^data_dir:.*|data_dir: /var/lib/hopgate|' /etc/hopgate/config.yaml
+sudo install -m 0644 hopgate.service /etc/systemd/system/hopgate.service
+```
+
+**2. 修改配置**
+
+编辑 `/etc/hopgate/config.yaml`，设置集群名称 `name` 和控制台地址 `public_url`。`data_dir` 须保持为 `/var/lib/hopgate`。证书、私钥等文件须允许 `hopgate` 用户读取。
+
+**3. 启动并查看初始密码**
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now hopgate
+sudo journalctl -u hopgate | grep password=
+```
+
+修改配置后，执行 `sudo systemctl restart hopgate` 生效。
+
+**执行命令**：本文中的 `hopgate -c config.yaml` 须替换为以下形式，以 `hopgate` 用户执行。请勿使用 root，否则数据目录中可能产生服务无法读写的文件。导出和导入时，使用标准输出和标准输入：
+
+```sh
+sudo -u hopgate /usr/local/bin/hopgate -c /etc/hopgate/config.yaml reset-password
+sudo -u hopgate /usr/local/bin/hopgate -c /etc/hopgate/config.yaml export - > backup.json
+sudo -u hopgate /usr/local/bin/hopgate -c /etc/hopgate/config.yaml import - < backup.json
+```
+
+**调整服务设置**：执行 `sudo systemctl edit hopgate`，保存后重启服务。例如直接监听 443 端口时，添加：
+
+```ini
+[Service]
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+```
+
+不使用“本机终端”时，建议启用服务文件末尾列出的安全加固选项。
+
+**升级**：先[备份](#备份与恢复)，再在新版本解压后的目录中执行：
+
+```sh
+sudo install -m 0755 hopgate /usr/local/bin/hopgate
+sudo install -m 0644 hopgate.service /etc/systemd/system/hopgate.service
+sudo systemctl daemon-reload
+sudo systemctl restart hopgate
+```
+
+**卸载**：
+
+```sh
+sudo systemctl disable --now hopgate
+sudo rm /etc/systemd/system/hopgate.service /usr/local/bin/hopgate
+sudo systemctl daemon-reload
+```
+
+配置和数据分别保留在 `/etc/hopgate` 和 `/var/lib/hopgate`，确认不再需要后，可手动删除这两个目录和 `hopgate` 用户。
 
 ## 启用 HTTPS
 

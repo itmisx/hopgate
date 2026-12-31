@@ -15,13 +15,13 @@
 [![Docker](https://img.shields.io/badge/Docker-amd64_%7C_arm64-2496ED?logo=docker&logoColor=white)](#docker)
 [![Helm](https://img.shields.io/badge/Kubernetes-Helm-326CE5?logo=kubernetes&logoColor=white)](#kubernetes)
 
-[功能特性](#功能特性) · [快速开始](#快速开始) · [文档](#文档) · [本地开发](#本地开发) · [安全说明](docs/security.md)
+[功能特性](#-功能特性) · [快速开始](#-快速开始) · [文档](#-文档) · [本地开发](#-本地开发) · [安全说明](docs/security.md)
 
 <img src="docs/images/architecture.svg" alt="办公室和机房的 HopGate 主动连接云上的 HopGate，用户通过浏览器访问云上的 HopGate，即可使用各内网及云上的服务">
 
 </div>
 
-## 为什么选择 HopGate
+## ✨ 为什么选择 HopGate
 
 - **打开浏览器即可使用**：无需安装客户端，也无需记住内网地址和服务器密码
 - **内网不暴露**：由内网主动向外建立加密连接，无需公网 IP、端口映射或开放入站端口
@@ -29,7 +29,7 @@
 - **操作可追溯**：会话自动录像，关键操作可检索、可回放
 - **数据自主掌握**：完全自托管，单个程序即可运行，不依赖第三方服务
 
-## 适用场景
+## 🎯 适用场景
 
 | 场景 | 使用方式 |
 | --- | --- |
@@ -38,7 +38,7 @@
 | **外部协作** | 只向外包人员或供应商开放指定的服务，可随时停用账号，关键操作留有记录 |
 | **日常排障** | 查日志、查数据、进容器，在同一个窗口的不同标签页中完成 |
 
-## 功能特性
+## 🧩 功能特性
 
 ### 资源访问
 
@@ -67,7 +67,7 @@
 - **高可用**：在 Kubernetes 中支持主备自动切换
 - **界面**：支持中文和英文，提供深色和浅色主题
 
-## 界面预览
+## 📸 界面预览
 
 <table>
 <tr>
@@ -80,39 +80,28 @@
 </tr>
 </table>
 
-## 快速开始
+## 🚀 快速开始
 
-以下方式均在本机访问控制台，用于快速体验。用于正式环境时，请参阅[部署文档](docs/deployment.md)。
+从以下三种方式中**任选一种**安装，完成后[登录控制台](#-登录控制台)：
+
+- [Docker](#docker)：适合首次体验
+- [Kubernetes](#kubernetes)：适合已有 Kubernetes 集群的环境
+- [systemd](#systemd)：适合未安装 Docker 的 Linux 服务器
+
+以上方式均在本机访问控制台，用于快速体验。用于正式环境时，请参阅[部署文档](docs/deployment.md)。
 
 ### Docker
-
-**1. 启动**
 
 ```sh
 docker run -d --name hopgate -p 127.0.0.1:8080:8080 \
   -v hopgate-data:/var/lib/hopgate ghcr.io/itmisx/hopgate
 ```
 
-**2. 查看初始密码**
-
-```sh
-docker logs hopgate 2>&1 | grep password=
-```
-
-**3. 登录**
-
-打开 <http://localhost:8080>，使用账号 `admin` 和初始密码登录，然后在“服务”页面添加需要访问的网页、服务器或数据库。
-
-> [!TIP]
-> 访问宿主机上的服务时，目标地址填写 `host.docker.internal`，Linux 环境[须添加启动参数](docs/deployment.md#docker)。长期运行建议使用 [Docker Compose](deploy/docker)。
+访问宿主机上的服务时，目标地址填写 `host.docker.internal`，Linux 环境[须添加启动参数](docs/deployment.md#docker)。长期运行建议使用 [Docker Compose](deploy/docker)。
 
 ### Kubernetes
 
-需要 Helm 3.8 或更高版本，以及可用的默认存储类。
-
-**1. 安装**
-
-`name` 为集群名称，在互联的集群中必须唯一。
+需要 Helm 3.8 或更高版本，以及可用的默认存储类。`name` 为集群名称，在互联的集群中必须唯一。
 
 ```sh
 helm install hopgate oci://ghcr.io/itmisx/charts/hopgate \
@@ -120,32 +109,59 @@ helm install hopgate oci://ghcr.io/itmisx/charts/hopgate \
 kubectl -n hopgate rollout status statefulset/hopgate
 ```
 
-**2. 查看初始密码**
-
-```sh
-kubectl -n hopgate logs hopgate-0 | grep password=
-```
-
-**3. 转发端口并登录**
+安装完成后转发端口，访问控制台期间须保持该命令运行：
 
 ```sh
 kubectl -n hopgate port-forward svc/hopgate 8080:80
 ```
 
-保持命令运行，打开 <http://localhost:8080>，使用账号 `admin` 和初始密码登录。
+通过域名访问、接受其他集群连入和主备部署，见 [Kubernetes 部署](docs/deployment.md#kubernetes)。
 
-> [!TIP]
-> 通过域名访问、接受其他集群连入和主备部署，见 [Kubernetes 部署](docs/deployment.md#kubernetes)。
+### systemd
 
-### 后续步骤
+需要 systemd 235 或更高版本。从 [Releases](https://github.com/itmisx/hopgate/releases) 下载对应架构的 Linux 压缩包，然后执行：
 
-- **[从公网访问内网](docs/getting-started.md)**：在两个网络中各运行一个 HopGate 并互联。仅在一个网络内使用时，运行一个即可
-- **[正式部署](docs/deployment.md)**：配置域名、HTTPS、反向代理和备份，或使用二进制文件部署
+```sh
+tar -xzf hopgate_*_linux_*.tar.gz
+cd hopgate_*_linux_*/
+
+sudo useradd --system --user-group --no-create-home \
+  --home-dir /var/lib/hopgate --shell /usr/sbin/nologin hopgate
+sudo install -m 0755 hopgate /usr/local/bin/hopgate
+sudo install -d -m 0750 -o root -g hopgate /etc/hopgate
+sudo install -m 0640 -o root -g hopgate config.example.yaml /etc/hopgate/config.yaml
+sudo sed -i 's|^data_dir:.*|data_dir: /var/lib/hopgate|' /etc/hopgate/config.yaml
+sudo install -m 0644 hopgate.service /etc/systemd/system/hopgate.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now hopgate
+```
+
+从其他机器访问时，须将 `/etc/hopgate/config.yaml` 中的 `public_url` 改为实际访问地址，然后执行 `sudo systemctl restart hopgate`。升级、卸载和安全加固见 [systemd 部署](docs/deployment.md#systemd)。
+
+## 🔑 登录控制台
+
+初始密码在首次启动时随机生成，根据安装方式执行对应的命令查看：
+
+```sh
+docker logs hopgate 2>&1 | grep password=             # Docker
+kubectl -n hopgate logs hopgate-0 | grep password=    # Kubernetes
+sudo journalctl -u hopgate | grep password=           # systemd
+```
+
+打开 <http://localhost:8080>，使用账号 `admin` 和初始密码登录，然后在“服务”页面添加需要访问的网页、服务器或数据库。
 
 > [!IMPORTANT]
-> 初始密码会保留在日志中，登录后请立即修改。对公网开放前，请启用 HTTPS，并完成[部署检查清单](docs/security.md#部署检查清单)。
+> 初始密码会保留在日志中，登录后请立即修改。
 
-## 文档
+## 🧭 后续步骤
+
+- **[从公网访问内网](docs/getting-started.md)**：在两个网络中各运行一个 HopGate 并互联。仅在一个网络内使用时，运行一个即可
+- **[正式部署](docs/deployment.md)**：配置域名、HTTPS、反向代理和备份
+
+> [!IMPORTANT]
+> 对公网开放前，请启用 HTTPS，并完成[部署检查清单](docs/security.md#部署检查清单)。
+
+## 📚 文档
 
 | 文档 | 内容 |
 | --- | --- |
@@ -154,11 +170,11 @@ kubectl -n hopgate port-forward svc/hopgate 8080:80
 | [连接集群](docs/clusters.md) | 集群互联和跨集群管理 |
 | [用户与权限](docs/users.md) | 登录、单点登录、角色和权限 |
 | [审计](docs/audit.md) | 会话录像、操作日志和保留策略 |
-| [部署](docs/deployment.md) | Docker、Kubernetes、HTTPS、备份和命令行 |
+| [部署](docs/deployment.md) | Docker、Kubernetes、systemd、HTTPS、备份和命令行 |
 | [安全说明](docs/security.md) | 安全设计和部署检查清单 |
 | [配置示例](config.example.yaml) | 全部配置项及说明 |
 
-## 本地开发
+## 💻 本地开发
 
 **环境要求**：Go 1.26+、Node.js 20.19+、Python 3（用于演示网页）
 
@@ -187,7 +203,7 @@ make dev    # 构建并启动三个集群，按 Ctrl-C 停止
 
 提交代码前请运行 `make test`。目录结构、界面文案和协议约定见[开发文档](docs/development.md)。
 
-## 许可证
+## 📄 许可证
 
 Copyright 2026 itmisx
 
