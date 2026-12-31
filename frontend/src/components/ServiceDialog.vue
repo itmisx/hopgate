@@ -34,6 +34,18 @@ const auths = [
   { id: 'ask', label: t('连接时输入') },
 ] as const;
 
+/**
+ * The Host that a web service with a domain name probably expects. Others, such
+ * as addresses and names inside of Docker or Kubernetes, rarely host several
+ * sites. They better know the public name, for the links in their pages.
+ */
+function hostOf(target: string) {
+  let u: URL;
+  try { u = new URL(target); } catch { return ''; }
+  if (!/^https?:$/.test(u.protocol) || !/\.[a-z][a-z\d-]*$/.test(u.hostname)) return '';
+  return /\.(localhost|docker\.internal|svc|cluster\.local)$/.test(u.hostname) ? '' : u.host;
+}
+
 const form = reactive<ServiceForm>({
   name: '', type: remote.value ? 'ssh' : 'shell', target: '', hostHeader: '', insecureSkipVerify: false, username: '', database: '', ...props.edit,
   auth: props.edit?.auth || 'password', password: '', privateKey: '', kubeconfig: '', allowedRoles: props.edit?.allowedRoles ?? [],
@@ -44,6 +56,14 @@ const busy = ref(false);
 const testing = ref(false);
 const found = ref(''); // by the test
 const box = ref<HTMLFormElement>();
+// The Host header follows the address until the user changes it.
+let suggested = hostOf(form.target);
+watch(() => form.target, (target) => {
+  if (form.hostHeader !== suggested) return;
+  form.hostHeader = suggested = hostOf(target);
+});
+const advanced = ref(!!form.hostHeader); // stays open when the field is emptied
+watch(() => form.hostHeader, (h) => { if (h) advanced.value = true; });
 watch(remote, (r) => { if (r && form.type === 'shell') form.type = 'ssh'; });
 watch([form, cluster], () => { found.value = error.value = ''; });
 // A saved secret is kept if left empty, but only for the same account.
@@ -108,9 +128,10 @@ async function submit() {
 
         <template v-if="form.type === 'web'">
           <label v-if="form.target.startsWith('https:')" class="check"><input v-model="form.insecureSkipVerify" name="insecure" type="checkbox" />{{ t('跳过证书校验（适用于内网自签名证书）') }}</label>
-          <details :open="!!form.hostHeader">
+          <details :open="advanced">
             <summary>{{ t('高级设置') }}</summary>
             <label>{{ t('Host 请求头（适用于按域名区分站点的服务）') }}<input v-model.trim="form.hostHeader" name="host" placeholder="nas.internal" /></label>
+            <p class="muted">{{ t('内网地址为域名时自动填写。留空时，服务收到的是用户访问时使用的域名。') }}</p>
           </details>
         </template>
 

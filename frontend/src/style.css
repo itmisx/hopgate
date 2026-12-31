@@ -303,6 +303,7 @@ a.primary { display: flex; align-items: center; justify-content: center; gap: 8p
 .modal h2 .icon { flex: none; }
 .question p { white-space: pre-line; overflow-wrap: anywhere; }
 .modal .fields { display: grid; gap: 16px; align-content: start; }
+.modal details .muted { margin-top: 8px; }
 .card fieldset { display: grid; gap: 10px; max-height: 40dvh; margin: 0; padding: 0; overflow-y: auto; border: 0; }
 .card legend { margin-bottom: 8px; padding: 0; color: var(--muted); }
 .card .option { align-items: flex-start; color: var(--text); }

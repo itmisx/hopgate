@@ -284,6 +284,48 @@ func TestTestService(t *testing.T) {
 	test(403, "test", `{"name":"x","type":"web","target":"`+e.plain.URL+`"}`, "")
 }
 
+// A test has to send the same Host as the proxy, or it says nothing about it.
+func TestTestServiceHost(t *testing.T) {
+	for _, subdomains := range []bool{false, true} {
+		e := newEnv(t, subdomains)
+		e.login()
+		hosts := make(chan string, 1)
+		site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hosts <- r.Host
+			if r.Host != "wiki.internal" {
+				w.WriteHeader(403)
+			}
+		}))
+		defer site.Close()
+		web := func(host string) string {
+			return `{"name":"wiki","type":"web","target":"` + site.URL + `","hostHeader":"` + host + `"}`
+		}
+		check := func(path, host, wantHost, want string, hint bool) {
+			t.Helper()
+			got := e.manage(200, "POST", "/api/services/"+path, web(host))
+			if h := <-hosts; h != wantHost || !strings.Contains(got, want) || strings.Contains(got, "Host 请求头") != hint {
+				t.Errorf("subdomains %v, %s with %q: sent %s, want %s; %s", subdomains, path, host, h, wantHost, got)
+			}
+		}
+		public := strings.TrimPrefix(e.base, "http://")
+		if subdomains {
+			public = "wiki--ui." + public
+		}
+		check("test", "", public, "HTTP 403", true)
+		check("test", "wiki.internal", "wiki.internal", "HTTP 200", false)
+
+		// Testing doesn't save it, and the proxy does the same.
+		e.manage(200, "POST", "/api/services", web(""))
+		check("wiki/test", "", public, "HTTP 403", true)
+		if resp, _ := e.get(e.con + "/open/ui/wiki"); resp.StatusCode != 403 {
+			t.Errorf("opened: %d", resp.StatusCode)
+		}
+		if h := <-hosts; h != public {
+			t.Errorf("subdomains %v: the proxy sent %s, want %s", subdomains, h, public)
+		}
+	}
+}
+
 func TestTestServiceTimeout(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, false)

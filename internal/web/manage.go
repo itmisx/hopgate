@@ -72,6 +72,14 @@ func (s *Server) manageRoutes(mux *http.ServeMux) {
 						return nil, err
 					}
 				}
+			case pb.ManageAction_MANAGE_ACTION_TEST, pb.ManageAction_MANAGE_ACTION_TEST_EDIT:
+				if in.Type == config.TypeWeb && strings.TrimSpace(in.HostHeader) == "" {
+					// What the proxy is going to send.
+					in.HostHeader = r.Host
+					if s.subs {
+						in.HostHeader = s.serviceURL(e.Cluster, in.Name).Host
+					}
+				}
 			}
 			return s.manageService(r, action, in.Form, e)
 		})

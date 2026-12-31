@@ -104,6 +104,11 @@ func (c *Cluster) testService(ctx context.Context, svc *service) (string, error)
 		return "", fmt.Errorf("端口可达，但未收到有效的 HTTP 响应，请检查协议（http/https）是否正确：%w", err)
 	}
 	res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound, http.StatusMisdirectedRequest:
+		// The usual answers to a Host that the server doesn't know.
+		return fmt.Sprintf("连接成功（HTTP %d）。如网页无法正常打开，请检查高级设置中的 Host 请求头", res.StatusCode), nil
+	}
 	return fmt.Sprintf("连接成功（HTTP %d）", res.StatusCode), nil
 }
 
